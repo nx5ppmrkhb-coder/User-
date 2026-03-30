@@ -1,0 +1,142 @@
+-- Services
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+-- Get Local Player
+local lPlayer = Players.LocalPlayer
+local playerGui = lPlayer:WaitForChild("PlayerGui")
+
+-- Cleanup
+if playerGui:FindFirstChild("JoshuaitoCleanAvatarUI") then 
+    playerGui.JoshuaitoCleanAvatarUI:Destroy() 
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "JoshuaitoCleanAvatarUI"
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 1000000 
+screenGui.Parent = playerGui
+
+-- DEVICE AUTO-SIZE LOGIC
+local screenWidth = workspace.CurrentCamera.ViewportSize.X
+local scaleFactor = 1
+if screenWidth > 1200 then scaleFactor = 1.5 elseif screenWidth > 700 then scaleFactor = 1.2 end
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.AutomaticSize = Enum.AutomaticSize.XY
+mainFrame.Size = UDim2.new(0, 0, 0, 0) 
+mainFrame.Position = UDim2.new(0.5, 0, 1, 10) 
+mainFrame.AnchorPoint = Vector2.new(0.5, 1)
+mainFrame.BackgroundColor3 = Color3.fromRGB(2, 2, 2)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Color = Color3.fromRGB(0, 210, 255)
+uiStroke.Thickness = 2.5 * scaleFactor
+uiStroke.Parent = mainFrame
+
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 10 * scaleFactor)
+uiCorner.Parent = mainFrame
+
+local uiPadding = Instance.new("UIPadding")
+uiPadding.PaddingLeft = UDim.new(0, 15 * scaleFactor)
+uiPadding.PaddingRight = UDim.new(0, 20 * scaleFactor)
+uiPadding.PaddingTop = UDim.new(0, 8 * scaleFactor)
+uiPadding.PaddingBottom = UDim.new(0, 8 * scaleFactor)
+uiPadding.Parent = mainFrame
+
+local mainLayout = Instance.new("UIListLayout")
+mainLayout.FillDirection = Enum.FillDirection.Horizontal
+mainLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+mainLayout.Padding = UDim.new(0, 15 * scaleFactor)
+mainLayout.Parent = mainFrame
+
+-- AVATAR BOX (No Scan Line)
+local scanContainer = Instance.new("Frame")
+scanContainer.Size = UDim2.new(0, 55 * scaleFactor, 0, 55 * scaleFactor)
+scanContainer.BackgroundColor3 = Color3.fromRGB(0, 15, 25)
+scanContainer.BorderSizePixel = 0
+scanContainer.Parent = mainFrame
+
+local scanCorner = Instance.new("UICorner")
+scanCorner.CornerRadius = UDim.new(0, 8)
+scanCorner.Parent = scanContainer
+
+local viewport = Instance.new("ViewportFrame")
+viewport.Size = UDim2.new(1, 0, 1, 0)
+viewport.BackgroundTransparency = 1
+viewport.Parent = scanContainer
+
+local vCam = Instance.new("Camera")
+viewport.CurrentCamera = vCam
+vCam.Parent = viewport
+
+-- TEXT SECTION
+local infoFrame = Instance.new("Frame")
+infoFrame.AutomaticSize = Enum.AutomaticSize.XY
+infoFrame.BackgroundTransparency = 1
+infoFrame.Parent = mainFrame
+
+local textLayout = Instance.new("UIListLayout")
+textLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+textLayout.Padding = UDim.new(0, 2)
+textLayout.Parent = infoFrame
+
+local function applyStyle(label)
+    local s = Instance.new("UIStroke")
+    s.Thickness = 2 * scaleFactor
+    s.Color = Color3.fromRGB(0, 40, 70)
+    s.Parent = label
+    local g = Instance.new("UIGradient")
+    g.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(160, 240, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 180, 255))})
+    g.Rotation = 90
+    g.Parent = label
+end
+
+local topLabel = Instance.new("TextLabel")
+topLabel.AutomaticSize = Enum.AutomaticSize.XY
+topLabel.BackgroundTransparency = 1
+topLabel.Text = "LOOKING FOR GOOD OFFERS AND TRADES"
+topLabel.TextColor3 = Color3.fromRGB(0, 210, 255)
+topLabel.Font = Enum.Font.LuckiestGuy
+topLabel.TextSize = 13 * scaleFactor
+topLabel.Parent = infoFrame
+applyStyle(topLabel)
+
+local userLabel = Instance.new("TextLabel")
+userLabel.AutomaticSize = Enum.AutomaticSize.XY
+userLabel.BackgroundTransparency = 1
+userLabel.Text = "User : " .. lPlayer.Name 
+userLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+userLabel.Font = Enum.Font.LuckiestGuy
+userLabel.TextSize = 22 * scaleFactor
+userLabel.Parent = infoFrame
+applyStyle(userLabel)
+
+-- AVATAR DISPLAY LOGIC
+local function setupMyAvatar()
+    local char = lPlayer.Character or lPlayer.CharacterAdded:Wait()
+    lPlayer:HasAppearanceLoaded()
+    
+    char.Archivable = true
+    local clone = char:Clone()
+    clone.Parent = viewport
+    
+    local hrp = clone:WaitForChild("HumanoidRootPart")
+    vCam.CFrame = CFrame.new(hrp.Position + hrp.CFrame.LookVector * 3.5 + Vector3.new(0, 1.5, 0), hrp.Position + Vector3.new(0, 1.5, 0))
+    
+    RunService.RenderStepped:Connect(function()
+        if clone and hrp then
+            hrp.CFrame = hrp.CFrame * CFrame.Angles(0, math.rad(1), 0)
+        end
+    end)
+end
+
+setupMyAvatar()
+mainFrame:TweenPosition(UDim2.new(0.5, 0, 0.98, 0), "Out", "Back", 0.6, true)
